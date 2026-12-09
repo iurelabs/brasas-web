@@ -1,0 +1,30 @@
+{
+  "__nota": "SOLO PRUEBA VISUAL EN RAMA SEO. Extraído de la página SEO real generada anteriormente. Los números 1 son marcadores técnicos, NO precios comerciales, y nunca se muestran.",
+  "ok": true,
+  "grupos": [
+    {
+      "id": "V-V",
+      "nombre": "V-V",
+      "descripcion": "Tres espadas para sujetar la carne. Portátil y desarmable. Emparrillado giratorio sobre eje vertical. Bloqueo firme de la rotación mediante mariposa. Inclinación regulable mediante cremallera de ajuste rápido. Estructura de acero con terminación cepillada. Embalaje protector para el transporte.",
+      "fotos": [
+        {
+          "u": "https://lh3.googleusercontent.com/d/1KOiWnPVjbRAi0dYxWB33nhVDSaDBGaAD=w1800"
+        }
+      ],
+      "variantes": [
+        {
+          "tag": "",
+          "medida": "35x35",
+          "armado": "50x35x40",
+          "transferencia": 1
+        },
+        {
+          "tag": "",
+          "medida": "50x70",
+          "armado": "85x50x70",
+          "transferencia": 1
+        }
+      ]
+    }
+  ]
+}
