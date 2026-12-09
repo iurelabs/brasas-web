@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://brasasargentina.com/sitemap.xml
