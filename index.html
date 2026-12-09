@@ -1701,12 +1701,12 @@ function modal(html, cls, alCerrar){
   d.innerHTML = '<div class="cj ' + (cls || "") + '" role="dialog" aria-modal="true"><button class="x" type="button" data-cerrar aria-label="Cerrar">×</button>' + html + "</div>";
   const previo = document.activeElement;
   d.cerrar = () => { if(!d.isConnected) return; d.remove(); if(!$(".modal") && !S.abierto) document.body.classList.remove("bloq"); if(alCerrar) alCerrar(); try{ previo && previo.focus && previo.focus(); }catch(e){} };
-  d.addEventListener("click", e => { if(e.target === d || (e.target.closest && e.target.closest("[data-cerrar]"))) d.cerrar(); });
+  d.addEventListener("click", e => { if((e.target === d && !d.classList.contains("modal-persistente")) || (e.target.closest && e.target.closest("[data-cerrar]"))) d.cerrar(); });
   document.body.appendChild(d); document.body.classList.add("bloq");
   setTimeout(() => { const f = d.querySelector("input:not([type=hidden]),button:not(.x)"); if(f && matchMedia("(hover:hover)").matches) f.focus(); }, 30);
   return d;
 }
-document.addEventListener("keydown", e => { if(e.key === "Escape"){ const m = $$(".modal").pop(); if(m) m.cerrar(); else if(S.abierto) cerrarCarro(); const z = $(".zoom"); if(z) z.remove(); } });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ const m = $$(".modal").pop(); if(m && !m.classList.contains("modal-persistente")) m.cerrar(); else if(!m && S.abierto) cerrarCarro(); const z = $(".zoom"); if(z) z.remove(); } });
 function textoModal(titulo, texto){ modal("<h3>" + esc(titulo) + '</h3><div class="texto">' + esc(texto) + "</div>", "anch"); }
 async function copiar(t, btn){
   try{ await navigator.clipboard.writeText(t); }catch(e){ const x = document.createElement("textarea"); x.value = t; document.body.appendChild(x); x.select(); try{ document.execCommand("copy"); }catch(e2){} x.remove(); }
@@ -2928,30 +2928,42 @@ function abrirLogin(despues, modo){
     (googleOn() ? '<div id="g-btn" style="margin-top:16px"></div><div class="alt">o con tu mail</div>' : '<div style="height:12px"></div>') +
     '<div class="tabs"><button type="button" data-lt="in" class="on">Ingresar</button><button type="button" data-lt="nueva">Crear cuenta</button></div><div id="lg-c"></div>' +
     '<p class="mut" style="font-size:13.5px;margin:14px 0 0">Para comprar no hace falta cuenta.</p></div>');
+  m.classList.add("modal-persistente"); // Evita cierre accidental al tocar fuera o Escape.
   const c = $("#lg-c", m);
   const paso = (k, email) => {
     $$("[data-lt]", m).forEach(b => b.classList.toggle("on", b.dataset.lt === (k === "reset" || k === "reset2" ? "in" : k === "nueva2" ? "nueva" : k)));
     const em = esc(email || (lsJ("brasas-datos", {}).email || ""));
     if(k === "in") c.innerHTML = cIn("email", "Email", "email", em, "email") + cIn("clave", "Contraseña", "password", "", "current-password") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="entrar">Ingresar</button><button class="lnk" type="button" data-lg="olvide" style="display:block;margin:10px auto 0">Olvidé mi contraseña</button>';
     if(k === "nueva") c.innerHTML = cIn("nombre", "Nombre y apellido", "text", esc(lsJ("brasas-datos", {}).nombre || ""), "name") + cIn("email", "Email", "email", em, "email") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="codigo-nueva">Enviarme el código</button>';
-    if(k === "nueva2") c.innerHTML = '<p style="margin:0 0 12px">Te mandamos un código a <b style="color:#fff">' + em + '</b>' + (DEMO ? " (demo: 123456)" : "") + ".</p>" + cIn("codigo", "Código de 6 números", "text", "", "one-time-code", "codigo") + cIn("clave", "Elegí una contraseña (mínimo 8)", "password", "", "new-password") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="crear">Crear cuenta</button>';
+    if(k === "nueva2") c.innerHTML = '<p style="margin:0 0 12px">Te mandamos un código a <b style="color:#fff">' + em + '</b>' + (DEMO ? " (demo: 123456)" : "") + ".</p>" + cIn("codigo", "Código de 6 números", "text", "", "one-time-code", "codigo") + cIn("clave", "Elegí una contraseña (mínimo 8)", "password", "", "new-password") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="crear">Crear cuenta</button><p class="mut" style="font-size:13px;margin:10px 0 0">El código vale 10 minutos. Podés pedir otro después de 60 segundos; el anterior sigue siendo válido hasta que venza o lo reemplaces.</p><button class="lnk" type="button" data-lg="reenviar">Reenviar código</button>';
     if(k === "reset") c.innerHTML = '<p style="margin:0 0 12px">Te mandamos un código para elegir una contraseña nueva.</p>' + cIn("email", "Email", "email", em, "email") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="codigo-reset">Enviar código</button>';
-    if(k === "reset2") c.innerHTML = '<p style="margin:0 0 12px">Si <b style="color:#fff">' + em + "</b> tiene cuenta, te llegó un código" + (DEMO ? " (demo: 123456)" : "") + ".</p>" + cIn("codigo", "Código de 6 números", "text", "", "one-time-code", "codigo") + cIn("clave", "Contraseña nueva (mínimo 8)", "password", "", "new-password") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="cambiar">Cambiar y entrar</button>';
+    if(k === "reset2") c.innerHTML = '<p style="margin:0 0 12px">Si <b style="color:#fff">' + em + "</b> tiene cuenta, te llegó un código" + (DEMO ? " (demo: 123456)" : "") + ".</p>" + cIn("codigo", "Código de 6 números", "text", "", "one-time-code", "codigo") + cIn("clave", "Contraseña nueva (mínimo 8)", "password", "", "new-password") + '<div class="err" id="lg-err"></div><button class="btn full" type="button" data-lg="cambiar">Cambiar y entrar</button><p class="mut" style="font-size:13px;margin:10px 0 0">El código vale 10 minutos. Podés pedir otro después de 60 segundos; el anterior sigue siendo válido hasta que venza o lo reemplaces.</p><button class="lnk" type="button" data-lg="reenviar">Reenviar código</button>';
     m.dataset.email = email || m.dataset.email || ""; m.dataset.paso = k;
     const f = c.querySelector("input"); if(f) setTimeout(() => f.focus(), 30);
   };
   const val = id => { const i = $("#lg-" + id, m); return i ? String(i.value || "").trim() : ""; };
-  const error = e => { const x = $("#lg-err", m); if(x) x.textContent = errTxt(e); };
+  const error = e => { const x = $("#lg-err", m); if(x) x.textContent = typeof e === "string" && /^(Esperá |El código anterior)/.test(e) ? e : errTxt(e); };
   const ocupado = (b, on, t) => { b.disabled = on; if(t) b.textContent = t; };
   m.addEventListener("click", async e => {
     const tb = e.target.closest("[data-lt]"); if(tb){ paso(tb.dataset.lt, val("email")); return; }
     const b = e.target.closest("[data-lg]"); if(!b) return; const k = b.dataset.lg, txt = b.textContent;
     try{
+      if(k === "reenviar"){
+        const proposito = m.dataset.paso === "reset2" ? "reset" : "registro";
+        const proximo = Number(m.dataset.proximoCodigo || 0);
+        if(Date.now() < proximo) return error("Esperá " + Math.ceil((proximo - Date.now()) / 1000) + " segundos para pedir otro código. El anterior sigue siendo válido.");
+        ocupado(b, true, "Reenviando…");
+        const j = await apiPost({ tipo:"cuenta", a:"codigo", p:proposito, email:m.dataset.email, nombre:m.dataset.nombre || "" });
+        if(j.ok){ m.dataset.proximoCodigo = String(Date.now() + 60000); toast("Te enviamos otro código."); }
+        else error(j.error === "espera" ? "Esperá un minuto desde el último envío. El código anterior sigue siendo válido." : j.error);
+        ocupado(b, false, txt);
+        return;
+      }
       if(k === "olvide") return paso("reset", val("email"));
       if(k === "entrar"){ if(!emailOk(val("email")) || !val("clave")) return error("datos"); ocupado(b, true, "Ingresando…"); const j = await apiPost({ tipo:"cuenta", a:"ingresar", email:val("email"), clave:val("clave") }); if(j.ok) return entro(j, m, "mail"); error(j.error); }
-      if(k === "codigo-nueva"){ if(val("nombre").length < 2) return error("nombre"); if(!emailOk(val("email"))) return error("email"); ocupado(b, true, "Enviando…"); m.dataset.nombre = val("nombre"); const j = await apiPost({ tipo:"cuenta", a:"codigo", p:"registro", email:val("email"), nombre:val("nombre") }); if(j.ok || j.error === "espera") return paso("nueva2", val("email")); error(j.error); }
+      if(k === "codigo-nueva"){ if(val("nombre").length < 2) return error("nombre"); if(!emailOk(val("email"))) return error("email"); ocupado(b, true, "Enviando…"); m.dataset.nombre = val("nombre"); const j = await apiPost({ tipo:"cuenta", a:"codigo", p:"registro", email:val("email"), nombre:val("nombre") }); if(j.ok || j.error === "espera"){ m.dataset.proximoCodigo = String(Date.now() + 60000); return paso("nueva2", val("email")); } error(j.error); }
       if(k === "crear"){ if(val("clave").length < 8) return error("clave"); ocupado(b, true, "Creando…"); const j = await apiPost({ tipo:"cuenta", a:"registrar", email:m.dataset.email, nombre:m.dataset.nombre, codigo:val("codigo"), clave:val("clave") }); if(j.ok) return entro(j, m, "nueva"); error(j.error); }
-      if(k === "codigo-reset"){ if(!emailOk(val("email"))) return error("email"); ocupado(b, true, "Enviando…"); const j = await apiPost({ tipo:"cuenta", a:"codigo", p:"reset", email:val("email") }); if(j.ok || j.error === "espera") return paso("reset2", val("email")); error(j.error); }
+      if(k === "codigo-reset"){ if(!emailOk(val("email"))) return error("email"); ocupado(b, true, "Enviando…"); const j = await apiPost({ tipo:"cuenta", a:"codigo", p:"reset", email:val("email") }); if(j.ok || j.error === "espera"){ m.dataset.proximoCodigo = String(Date.now() + 60000); return paso("reset2", val("email")); } error(j.error); }
       if(k === "cambiar"){ if(val("clave").length < 8) return error("clave"); ocupado(b, true, "Guardando…"); const j = await apiPost({ tipo:"cuenta", a:"cambiar", email:m.dataset.email, codigo:val("codigo"), clave:val("clave") }); if(j.ok) return entro(j, m, "reset"); error(j.error); }
     }catch(x){ error("red"); }
     ocupado(b, false, txt);
