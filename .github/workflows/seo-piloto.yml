@@ -1,0 +1,45 @@
+name: BRASAS - SEO piloto (no publica la tienda)
+on:
+  push:
+    branches:
+      - seo/paginas-producto-piloto-2026-12-09
+    paths:
+      - .github/workflows/seo-piloto.yml
+      - scripts/generar_seo.py
+      - tests/test_generar_seo.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seo-piloto:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar rama
+        uses: actions/checkout@v4
+      - name: Verificar generador y enlaces de compra
+        run: python3 -m unittest discover -s tests -p 'test_generar_seo.py' -v
+      - name: Generar UN modelo piloto (catalogo real o copia visual etiquetada)
+        run: |
+          if ! python3 scripts/generar_seo.py --live --limit 1; then
+            echo '::warning::Apps Script no respondió. Se utiliza SOLO una copia de catálogo de prueba visual para generar en rama, NUNCA producción.'
+            python3 scripts/generar_seo.py --catalog tests/catalogo-visual-v-v.json --limit 1
+          fi
+      - name: Guardar paginas de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: brasas-seo-piloto
+          path: |
+            asadores/
+            sitemap.xml
+      - name: Guardar resultado solamente en la rama de prueba
+        shell: bash
+        run: |
+          git add asadores/ sitemap.xml
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Generate pilot SEO product pages from public catalog"
+            git push origin HEAD:seo/paginas-producto-piloto-2026-12-09
+          fi
