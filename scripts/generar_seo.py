@@ -68,54 +68,127 @@ def buy_url(product, variant=None):
     return url
 
 
+def site_css():
+    """Reutiliza los CSS de la portada oficial, sin crear otro tema visual."""
+    origin = Path(__file__).resolve().parent.parent / "index.html"
+    if not origin.exists():
+        raise ValueError("Falta index.html oficial: no se pueden generar paginas sin su estetica")
+    original = origin.read_text(encoding="utf-8")
+    blocks = re.findall(r"<style(?:\s[^>]*)?>(.*?)</style>", original, re.I | re.S)
+    if not blocks or "--or:#e4bc6e" not in blocks[0]:
+        raise ValueError("No se pudo extraer el estilo oficial de BRASAS")
+    return "\n".join(blocks)
+
+
+SEO_CSS = """
+/* Complementos SOLO para paginas SEO. Variables, header, galeria y ficha salen de index.html */
+.seo-main{min-height:72vh}
+.seo-dato{font-size:14px;color:var(--tx2);line-height:1.7}
+.seo-price-notice{margin:20px 0 22px}
+.seo-price-notice .cap{display:block;margin-bottom:8px}
+.seo-price-notice p{margin:0;color:var(--tx2);font-size:14px}
+.seo-price-notice b{font-weight:600;color:var(--tx)}
+.seo-versiones{margin:26px 0}
+.seo-versiones .cap{display:block;margin-bottom:12px}
+.seo-versiones .vars a{display:inline-flex;flex-direction:column;justify-content:center;
+  min-height:46px;padding:8px 16px;border:1px solid var(--ln2);border-radius:var(--r);
+  background:var(--s1);font-size:14px;line-height:1.3;text-decoration:none}
+.seo-versiones .vars a:hover{border-color:var(--or);background:var(--or-bg)}
+.seo-versiones .vars a small{display:block;color:var(--tx3);margin-top:3px;font-size:12px}
+.seo-cta{width:100%;margin-top:10px}
+.seo-hint{font-size:12px;color:var(--tx3);margin:13px 0}
+.seo-gal .tira{overflow:hidden}
+.seo-gal .tira img{cursor:default}
+.seo-gal .tira>*{width:100%}
+.seo-fotoleye{font-size:12px;line-height:1.5;color:var(--tx3);padding:9px 0}
+.seo-header-link{font:400 12px/1.3 var(--f2);color:var(--tx2);text-decoration:none}
+.seo-header-link:hover{color:var(--or)}
+.seo-footer .firma{margin-top:0}
+.seo-footer .pie-base{justify-content:space-between;gap:20px}
+.seo-footer .pie-base a{color:var(--tx2);text-decoration:none}
+.seo-collections{padding:35px 0 70px}
+.seo-collections .grid{margin-top:25px}
+.seo-card{display:block;text-decoration:none;background:var(--s1);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden}
+.seo-card:hover{border-color:var(--or)}
+.seo-card img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff}
+.seo-card .seo-card-content{padding:17px}
+.seo-card .seo-card-content h3{font-size:22px;margin:6px 0 8px}
+.seo-card .seo-card-content p{font-size:13px;color:var(--tx2)}
+.seo-card .seo-card-content span{font-size:13px;color:var(--or)}
+.seo-empty{height:180px;display:grid;place-items:center;background:var(--s2);color:var(--or);font:500 23px var(--f1)}
+@media(max-width:720px){.seo-header-link{font-size:11px}.seo-fotoleye{padding:9px 2px}}
+"""
+
+
+def seo_header():
+    # Clases, logo y grilla de cabecera tomados directamente del index 66 oficial.
+    return ('''<header id="hd"><div class="hd-in">
+<nav class="nav-d" aria-label="Secciones"><a href="/#tienda">Colección</a><a href="/">Cómo comprar</a><a href="/">Comunidad</a></nav>
+<a class="logo" href="/" aria-label="BRASAS inicio"><b>BRASAS<sup>®</sup></b></a>
+<div class="hd-acc"><a class="seo-header-link" href="/#/mis-compras">Mi cuenta</a><a class="seo-header-link" href="/#/carrito">Carrito</a></div>
+</div></header>''')
+
+
+def seo_footer():
+    return ('''<footer id="pie" class="seo-footer">
+<div class="firma" id="taller"><div class="st-oro">★★★★★★</div><p>Si no está perfecto, <span class="brillo">no sale del taller.</span></p></div>
+<div class="w"><div class="pie-cols">
+<div><h4>Atención</h4><p>Compra directa en la tienda oficial BRASAS®.</p><p><a href="https://wa.me/5492284216738" rel="noopener" target="_blank">Atención personalizada por WhatsApp ↗</a></p></div>
+<div><h4>Taller</h4><p>Olavarría · Buenos Aires · Argentina</p></div>
+<div><h4>Tienda</h4><p><a href="/">Catálogo completo</a></p><p><a href="/#/legal/garantia">Cambios, devoluciones y garantía</a></p></div>
+</div><div class="pie-base"><span>BRASAS® Argentina · Diseño y fabricación</span><span>Hecho a mano. Uno a uno.</span></div></div></footer>''')
+
+
 PRODUCT_TEMPLATE = Template('''<!doctype html>
 <html lang="es-AR"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>$title</title><meta name="description" content="$description">
 <link rel="canonical" href="$canonical">
-<meta property="og:type" content="product"><meta property="og:site_name" content="BRASAS">
+<meta name="theme-color" content="#040608">
+<meta property="og:type" content="product"><meta property="og:site_name" content="BRASAS®">
 <meta property="og:title" content="$title"><meta property="og:description" content="$description">
 <meta property="og:url" content="$canonical">$og_image
 <link rel="icon" href="../../favicon-32.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Jost:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="application/ld+json">$structured_data</script>
-<style>
-:root{color-scheme:dark;--bg:#0b0b0a;--s1:#121211;--line:#3b3833;--gold:#e4bc6e;--txt:#ece7dc;--muted:#bdb7ab}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 "Archivo",sans-serif}
-a{color:inherit}a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-.wrap{width:min(1160px,calc(100% - 36px));margin:auto}
-header{background:#080909;border-bottom:1px solid var(--line)}header .wrap{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.logo{color:var(--gold);font:600 32px/1 "Oswald",sans-serif;letter-spacing:.06em;text-decoration:none}.logo sup{font:11px "Archivo"}
-nav{display:flex;gap:22px;font-size:13px}main{padding:36px 0 68px}.crumb{color:var(--muted);font-size:12px;margin-bottom:26px}.crumb a{color:var(--muted);text-decoration:none}
-.kicker{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.17em;text-transform:uppercase}
-h1{font:500 clamp(37px,5vw,63px)/1.1 "Oswald",sans-serif;margin:12px 0 25px}
-h2{font:500 28px "Oswald",sans-serif;margin:0 0 12px}
-.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(22px,4vw,54px);align-items:start}
-.image{margin:0;background:var(--s1);border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.image img{width:100%;height:auto;aspect-ratio:6/5;object-fit:contain;display:block}
-.image figcaption{font-size:11px;padding:12px;color:var(--muted)}
-.image.empty{height:340px;display:grid;place-content:center;text-align:center;color:var(--gold);font:500 40px "Oswald"}
-.summary{color:var(--muted);white-space:pre-line;margin:0 0 25px}.hint{font-size:12px;color:var(--muted);margin:4px 0 16px}
-.versions{list-style:none;padding:0;margin:0 0 25px}.versions li{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);padding:14px 0}
-.versions li span{font-size:13px}.versions a{color:var(--gold);font-size:12px;text-decoration:none;white-space:nowrap}
-.btn{display:inline-block;color:#111;background:var(--gold);font-weight:700;text-decoration:none;border-radius:6px;padding:13px 20px;font-size:14px}
-.secondary{color:var(--muted);font-size:13px;margin-top:20px}.secondary a{color:var(--gold)}
-footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:23px 0}
-@media(max-width:740px){.layout{grid-template-columns:1fr}.versions li{flex-direction:column;align-items:flex-start;gap:5px}.logo{font-size:25px}}
-</style></head><body>
-<header><div class="wrap"><a class="logo" href="/">BRASAS<sup>&reg;</sup></a><nav><a href="/">Tienda oficial</a><a href="/#/mis-compras">Mis compras</a></nav></div></header>
-<main class="wrap"><div class="crumb"><a href="/">Inicio</a> / <a href="/asadores/">Asadores</a> / $name</div>
-<div class="kicker">BRASAS &middot; Hecho a mano. Uno a uno.</div><h1>$name</h1>
-<div class="layout">$cover_html<section><h2>Conoce este modelo</h2><p class="summary">$full_description</p>
-<h2>Medidas y versiones</h2><p class="hint">Para ver precios, stock, entrega y financiacion actualizados, ingresa a la ficha de compra.</p>
-<ul class="versions">$versions</ul>
-<a class="btn" href="$buy_link">Ver precio y comprar</a>
-<p class="secondary">Para una configuracion especial, <a href="$buy_link">consultanos desde la ficha</a>.</p></section></div></main>
-<footer><div class="wrap">BRASAS &reg; &middot; Olavarria, Buenos Aires, Argentina.</div></footer>
-</body></html>
-''')
+<style>$site_css
+$extra_css</style></head><body>
+$site_header
+<main class="seo-main" id="app"><article class="ficha"><div class="w">
+<nav class="migas" aria-label="Navegación"><a href="/#tienda">← Todos los productos</a></nav>
+<div class="fx"><div class="col-g">$cover_html</div>
+<section class="col-i">
+<div class="f-tit"><h1 class="notranslate" translate="no">$name</h1></div>
+<div class="precio seo-price-notice"><span class="cap">Compra directa de fábrica</span>
+<p><b>Precio, financiación, disponibilidad y entrega actualizados</b> en la tienda oficial.</p></div>
+<div class="bloque"><span class="cap">Acerca de este modelo</span><p class="seo-dato">$full_description</p></div>
+<div class="bloque seo-versiones"><span class="cap">Medidas y configuraciones</span>
+<div class="vars">$versions</div></div>
+<a class="btn seo-cta" href="$buy_link">Ver precio y comprar</a>
+<p class="seo-hint">El precio y las opciones se muestran al elegir la medida. Podés comprar sin registrarte o solicitar asesoramiento.</p>
+</section></div>
+<div class="sec" style="padding:34px 0"><div class="sec-hd"><div><div class="cap">Explorá BRASAS®</div><h2>Más diseños <span>del taller</span></h2></div></div>
+<p class="seo-dato">Conocé otras medidas y modelos en nuestro <a href="/asadores/" style="color:var(--or)">catálogo de asadores</a>.</p></div>
+</div></article></main>
+$site_footer
+</body></html>''')
 
+
+CATEGORY_TEMPLATE = Template('''<!doctype html><html lang="es-AR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asadores artesanales y a la cruz | BRASAS® Argentina</title>
+<meta name="description" content="Descubrí los modelos de asadores artesanales BRASAS: distintos diseños, medidas y opciones. Fabricados en Argentina.">
+<link rel="canonical" href="https://brasasargentina.com/asadores/">
+<link rel="icon" href="../favicon-32.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>$site_css
+$extra_css</style></head><body>
+$site_header<main id="app"><section class="sec seo-collections"><div class="w">
+<div class="sec-hd"><div><div class="cap">BRASAS® · COLECCIÓN</div><h1>Elegí tu <span>asador.</span></h1>
+<p class="sub">Diseños de nuestro taller. Elegí un modelo para conocer sus medidas; los precios actualizados están en la tienda oficial.</p></div></div>
+<div class="grid">$cards</div></div></section></main>
+$site_footer</body></html>''')
 
 def render_product(product):
     canonical = SITE + "/asadores/" + product["slug"] + "/"
