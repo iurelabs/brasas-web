@@ -192,30 +192,46 @@ $site_footer</body></html>''')
 
 def render_product(product):
     canonical = SITE + "/asadores/" + product["slug"] + "/"
-    title = clean(product["name"] + " | Asadores BRASAS Argentina", 85)
+    title = clean("Asador artesanal " + product["name"] + " | BRASAS® Argentina", 85)
     desc = clean(product["desc"], 155)
     ld = {"@context": "https://schema.org", "@type": "Product", "name": product["name"],
           "description": product["desc"], "brand": {"@type": "Brand", "name": "BRASAS"}, "url": canonical}
     if product["cover"]:
         ld["image"] = [product["cover"]]
-    image = ('<figure class="image"><img src="%s" alt="%s" width="900" height="750" fetchpriority="high">'
-             '<figcaption>Foto del catalogo BRASAS. La variante elegida puede tener diferencias.</figcaption></figure>' %
-             (esc(product["cover"]), esc(product["name"]))) if product["cover"] else '<div class="image empty">BRASAS &reg;</div>'
-    rows = []
-    for var in product["variants"]:
-        label = clean(" - ".join(x for x in [var.get("medida"), var.get("armado")] if x), 160) or str(var.get("tag", ""))
-        rows.append('<li><span>%s</span><a href="%s">Ver precio y comprar</a></li>' % (esc(label), esc(buy_url(product, var))))
-    return PRODUCT_TEMPLATE.substitute(title=esc(title), description=esc(desc), canonical=esc(canonical),
+    if product["cover"]:
+        image = ('<div class="gal seo-gal"><div class="tira"><div>'
+                 '<img src="%s" alt="%s" width="900" height="900" fetchpriority="high" decoding="async">'
+                 '</div></div></div><p class="seo-fotoleye">Foto real del catálogo BRASAS. '
+                 'La configuración elegida puede presentar diferencias.</p>' %
+                 (esc(product["cover"]), esc(product["name"])))
+    else:
+        image = '<div class="gal seo-gal" style="background:var(--s1);height:320px;display:grid;place-items:center"><div style="font:500 34px var(--f1);color:var(--or)">BRASAS®</div></div>'
+    links = []
+    for v in product["variants"]:
+        label = clean(" · ".join(x for x in [v.get("medida"), v.get("armado")] if x), 150) or str(v.get("tag",""))
+        links.append('<a href="%s">%s<small>Ver precio y detalles</small></a>' %
+                     (esc(buy_url(product, v)), esc(label)))
+    return PRODUCT_TEMPLATE.substitute(
+        title=esc(title), description=esc(desc), canonical=esc(canonical),
         og_image=('<meta property="og:image" content="%s">' % esc(product["cover"])) if product["cover"] else "",
-        structured_data=json.dumps(ld, ensure_ascii=True).replace("<", "\\u003c"), name=esc(product["name"]),
-        full_description=esc(product["desc"]), cover_html=image, versions="\n".join(rows),
-        buy_link=esc(buy_url(product)))
+        structured_data=json.dumps(ld, ensure_ascii=True).replace("<", "\\u003c"),
+        name=esc(product["name"]), full_description=esc(product["desc"]),
+        cover_html=image, versions="\n".join(links), buy_link=esc(buy_url(product)),
+        site_css=site_css(), extra_css=SEO_CSS,
+        site_header=seo_header(), site_footer=seo_footer())
 
 
 def render_category(products):
-    rows = "\n".join('<li><a href="/asadores/%s/">%s</a></li>' % (p["slug"], esc(p["name"])) for p in products)
-    return ('''<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asadores artesanales | BRASAS Argentina</title><meta name="description" content="Explora los asadores y modelos BRASAS. Disenos propios y fabricacion argentina."><link rel="canonical" href="https://brasasargentina.com/asadores/"><style>body{font:16px/1.6 Arial;background:#0b0b0a;color:#ece7dc;max-width:900px;padding:30px;margin:auto}a{color:#e4bc6e}li{padding:13px;border-bottom:1px solid #38332a}</style></head><body><a href="/">BRASAS &reg; - Tienda oficial</a><h1>Asadores BRASAS</h1><p>Conoce modelos y variantes. Los precios vigentes estan en la tienda oficial.</p><ul>''' + rows + '</ul></body></html>')
-
+    cards = []
+    for product in products:
+        url = "/asadores/" + product["slug"] + "/"
+        figure = ('<img src="%s" alt="%s" loading="lazy" width="400" height="400">' %
+                  (esc(product["cover"]),esc(product["name"]))) if product["cover"] else '<div class="seo-empty">BRASAS®</div>'
+        cards.append('<a class="seo-card" href="%s">%s<div class="seo-card-content"><div class="cap">BRASAS® · ASADORES</div>'
+                     '<h3>%s</h3><p>%s</p><span>Conocer modelo ↗</span></div></a>' %
+                     (esc(url),figure,esc(product["name"]),esc(clean(product["desc"],125))))
+    return CATEGORY_TEMPLATE.substitute(site_css=site_css(),extra_css=SEO_CSS,site_header=seo_header(),
+                                        site_footer=seo_footer(),cards="\n".join(cards))
 
 def generate(catalog, root, limit):
     if not isinstance(catalog, dict) or catalog.get("ok") is not True or not isinstance(catalog.get("grupos"), list):
