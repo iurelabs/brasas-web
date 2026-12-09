@@ -1215,6 +1215,23 @@ body.con-barra #wa{bottom:calc(86px + env(safe-area-inset-bottom));}
 .esp5 a{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--or,#d4af37);text-decoration:none;padding-bottom:22px;}
 .esp5 a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;}
 @media(max-width:520px){ .esp5{gap:12px 16px;} .esp5 .dims b{font-size:30px;} .esp5 .e5p b{font-size:25px;} .esp5 a{padding-bottom:0;flex-basis:100%;} }
+
+/* PROTOTIPO: filtros del catalogo, Hielo Oro */
+.bf-panel{background:linear-gradient(130deg,#10151b,#080a0d);border:1px solid rgba(228,188,110,.28);border-radius:14px;padding:clamp(16px,3vw,28px);margin-bottom:24px}
+.bf-intro{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.bf-intro h3{font:500 clamp(23px,3vw,31px)/1.15 var(--f1);text-transform:uppercase;margin:6px 0;color:var(--tx)}
+.bf-intro p{color:var(--tx2);font-size:14px;max-width:550px;margin:0}
+.bf-fin{max-width:270px;border:1px solid rgba(228,188,110,.22);background:rgba(228,188,110,.08);padding:13px 16px;border-radius:9px}
+.bf-fin b{display:block;color:var(--or);font-size:15px}
+.bf-fin small{display:block;color:var(--tx2);font-size:12.5px;margin-top:5px}
+.bf-group{margin-top:14px}.bf-group label{display:block;margin:0 0 8px;color:var(--tx3);font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:600}
+.bf-options{display:flex;gap:7px;flex-wrap:wrap}.bf-options button{min-height:40px;background:rgba(255,255,255,.02);border:1px solid var(--ln2);color:var(--tx2);padding:8px 12px;border-radius:7px;font-size:13px}
+.bf-options button:hover{color:#fff;border-color:var(--or)}.bf-options button[aria-pressed=true]{color:var(--or-claro);background:rgba(228,188,110,.12);border-color:var(--or)}
+.bf-summary{border-top:1px solid var(--ln2);margin-top:17px;padding-top:12px;color:var(--tx2);font-size:13px}
+.bf-summary small{display:block;color:var(--tx3);font-size:12px;margin-top:3px}
+.bf-empty{grid-column:1/-1;text-align:center;padding:36px 10px;border:1px dashed var(--ln2);border-radius:10px;color:var(--tx2)}
+.bf-grid .g4:not(.sin-mp) b.c{color:#b5e1ff}
+@media(max-width:700px){.bf-intro{display:block}.bf-fin{max-width:none;margin-top:14px}.bf-options button{min-height:42px}}
 </style>
 
 <style id="brasas-compra-clara-css">
@@ -2315,6 +2332,49 @@ function filtrosEstrellas(lista, attr){
   const c = { 5:0, 4:0, 3:0, 2:0, 1:0 }; lista.forEach(o => { c[+o.estrellas] = (c[+o.estrellas] || 0) + 1; });
   return '<div class="op-fil" role="group" aria-label="Filtrar por estrellas"><button type="button" ' + attr + '="0" class="on">Todas</button>' + [5, 4, 3, 2, 1].filter(k => c[k]).map(k => '<button type="button" ' + attr + '="' + k + '">' + k + " <i>★</i> (" + c[k] + ")</button>").join("") + "</div>";
 }
+
+/* PROTOTIPO: no modifica carrito, precios ni servidor. */
+const BF_RANGOS=[["todos","Todos"],["a","Hasta $350 mil"],["b","$350–550 mil"],["c","$550–850 mil"],["d","Desde $850 mil"]];
+const BF_MATS=[["todos","Todos"],["comun","Acero común"],["mixto","Combinados"],["inox","Inoxidable"],["pendiente","Sin identificar"]];
+const BF_COLS=[["todos","Toda la colección"],["linea","Modelos de línea"],["signature","Signature"],["taller","Piezas únicas"],["repuestos","Repuestos"]];
+function bfNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function bfRango(v){return v<350000?"a":v<550000?"b":v<850000?"c":"d";}
+function bfMat(g){
+ const set=new Set();
+ [g.nombre,g.id].concat(g.variantes.map(v=>[v.nombre,v.medida,v.tag].join(" "))).forEach(n=>{
+  const s=bfNorm(n),i=/\binox\b|inoxidable/.test(s),c=/acero[\s-]*(comun|dulce)|\bhierro\b|carbono/.test(s);
+  if(/mixto|combinad/.test(s)||(i&&c))set.add("mixto");else if(i)set.add("inox");else if(c)set.add("comun");
+ });
+ return set.size?[...set]:["pendiente"];
+}
+function bfCol(g){
+ const s=bfNorm([g.nombre,g.id].concat(g.variantes.map(v=>v.tag)).join(" "));
+ return /repuesto|recambio|accesorio/.test(s)?"repuestos":/usado|restaurad|reacondicionad|vintage|discontinuad|artistico|pieza unica/.test(s)?"taller":/signature|edicion limitada/.test(s)?"signature":"linea";
+}
+function bfGrupo(tipo,titulo,items){
+ return '<div class="bf-group"><label>'+titulo+'</label><div class="bf-options" role="group" aria-label="'+titulo+'">'+items.map(x=>'<button type="button" data-bf="'+tipo+'" data-val="'+x[0]+'" aria-pressed="'+(x[0]==="todos"?"true":"false")+'">'+x[1]+'</button>').join("")+'</div></div>';
+}
+function bfHTML(){
+ const fin=mpOn()?'<b>'+cuotasMP()+' cuotas fijas con tarjeta</b><small>Importe por cuota en cada ficha.</small>':'<b>Compra directa de fábrica</b><small>Las cuotas aparecerán cuando esté habilitado Mercado Pago.</small>';
+ return '<aside id="bf-panel" class="bf-panel"><div class="bf-intro"><div><div class="cap">EXPLORÁ BRASAS®</div><h3>Encontrá tu asador.</h3><p>Elegí por presupuesto, material o colección. Después descubrí las diferencias de cada modelo.</p></div><div class="bf-fin">'+fin+'</div></div>'+bfGrupo("precio","Presupuesto",BF_RANGOS)+bfGrupo("material","Material",BF_MATS)+bfGrupo("coleccion","Colección",BF_COLS)+'<div class="bf-summary"><span id="bf-total" aria-live="polite"></span><small>Las categorías de material se completarán con datos específicos de Google Sheets; no adivinamos los materiales.</small></div></aside>';
+}
+function bfIniciar(app){
+ const p=$("#bf-panel",app),g=$("#bf-grilla",app);if(!p||!g)return;
+ const s={precio:"todos",material:"todos",coleccion:"todos"};
+ const pintar=()=>{
+  const lista=S.grupos.filter(x=>{
+   if(s.precio!=="todos"&&!x.variantes.some(v=>bfRango(base1(v))===s.precio))return false;
+   if(s.material!=="todos"&&!bfMat(x).includes(s.material))return false;
+   const c=bfCol(x);return s.coleccion==="todos"?c!=="repuestos":c===s.coleccion;
+  });
+  g.innerHTML=lista.length?lista.map((x,i)=>tarjeta(x,"",i+1)).join(""):'<div class="bf-empty">No hay modelos en esta combinación. Probá otro filtro.</div>';
+  $("#bf-total",p).textContent=lista.length+(lista.length===1?" modelo disponible":" modelos disponibles");
+  $("[data-bf]",p).forEach(b=>b.setAttribute("aria-pressed",String(s[b.dataset.bf]===b.dataset.val)));
+ };
+ p.addEventListener("click",e=>{const b=e.target.closest("[data-bf]");if(!b)return;s[b.dataset.bf]=b.dataset.val;pintar();revelar(g);});
+ pintar();
+}
+
 function vistaHome(app){
   const e = masVendidoPortada(), sitio = S.cat.sitio || {}, vid = videoPortada(), top = masVendido();
   const fotoH = sitio.hero ? img(sitio.hero, 1600) : e ? img(portada(e), 1400) : "";   /* la foto de portada (PORTADA en la carpeta Sitio): un modelo especial, sola y fundida con el fondo */
@@ -2339,7 +2399,7 @@ function vistaHome(app){
     "</div></div></section>" +
     '<section class="h2-datos" aria-label="BRASAS en números"><div class="w">' + dato(1, "2017", "Fabricando desde") + (vendTot > 50 ? "<span><b>+" + nf.format(Math.floor(vendTot / 100) * 100) + "</b>" + esc(T("PORTADA-DATO-2-TEXTO", "unidades entregadas")) + "</span>" : "") + dato(4, "Envíos", "a todo el mundo") + "</div></section>" +
     '<section class="confianza" aria-label="Por qué comprar acá"><div class="w">' + conf.map(c => "<div>" + c[0] + "<span><b>" + esc(c[1]) + "</b>" + esc(c[2]) + "</span></div>").join("") + "</div></section>" +
-    '<section class="sec" id="productos"><div class="w"><div class="sec-hd rv"><div><div class="cap">' + esc(T("COLECCION-TITULO", "Colección")) + " " + new Date().getFullYear() + "</div><h2>Elegí tu <span>BRASAS®</span></h2>" + (vendTot > 50 ? '<p class="sub">Más de ' + nf.format(Math.floor(vendTot / 100) * 100) + " unidades entregadas en todo el país.</p>" : "") + '</div></div><div class="grid">' +
+    '<section class="sec" id="productos"><div class="w"><div class="sec-hd rv"><div><div class="cap">' + esc(T("COLECCION-TITULO", "Colección")) + " " + new Date().getFullYear() + "</div><h2>Elegí tu <span>BRASAS®</span></h2>" + (vendTot > 50 ? '<p class="sub">Más de ' + nf.format(Math.floor(vendTot / 100) * 100) + " unidades entregadas en todo el país.</p>" : "") + '</div></div>' + bfHTML() + '<div class="grid bf-grid" id="bf-grilla">' +
       S.grupos.map((g, i) => tarjeta(g, "", i + 1)).join("") + "</div></div></section>" +
     '<section class="sec" id="como"><div class="w"><div class="sec-hd rv"><div><div class="cap">Simple y seguro</div><h2>Cómo <span>comprar</span></h2></div></div><div class="pasos">' +
       '<div class="rv"><b>Elegí tu medida</b><p>Mirá el espacio que necesita armado y, si dudás, mandanos una foto de tu fogón con sus medidas por WhatsApp.</p></div>' +
@@ -2357,6 +2417,7 @@ function vistaHome(app){
     '<section class="sec" id="faq"><div class="w"><div class="sec-hd rv"><div><div class="cap">Dudas</div><h2>Preguntas <span>frecuentes</span></h2></div></div>' + faqHTML(faqs().filter(q => !/descuento por cantidad/i.test(q.p))) +
       '<div class="ayuda" style="margin-top:22px">' + ICO.wa + '<span>¿No encontrás tu respuesta? <a href="' + esc(linkWA()) + '" target="_blank" rel="noopener" data-ev="whatsapp_click">Escribinos por WhatsApp</a>: te contesta alguien del taller.</span></div></div></section>';
   const bv = $("[data-video]", app); if(bv) bv.addEventListener("click", () => abrirVideo(vid));
+  bfIniciar(app);
   const fil = $("#opiniones .op-fil", app); if(fil) fil.onclick = ev2 => { const b = ev2.target.closest("[data-opp]"); if(!b) return; const k = +b.dataset.opp; $$("[data-opp]", fil).forEach(x => x.classList.toggle("on", x === b)); $$("#carril-op .op", app).forEach(o => { o.hidden = !!k && +o.dataset.e !== k; }); $("#carril-op", app).scrollTo({ left:0 }); ev("seccion", "opiniones portada " + (k || "todas")); };
   brasasCanvas($("#h2-brasas", app)); revelar(app); vivo(ents); rotarOpiniones($("#carril-op", app));
   avisarIntro(app);
